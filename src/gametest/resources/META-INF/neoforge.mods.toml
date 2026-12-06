@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="chefsdelight_oceansdelight_compat_gametest"
+version="0.1.0"
+displayName="Chef's Delight & Ocean's Delight Compat Gametest"
+description='''Dev-only companion mod that hosts the trade-injection gametests for chefsdelight_oceansdelight_compat (never shipped).'''
+
+[[dependencies.chefsdelight_oceansdelight_compat_gametest]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.chefsdelight_oceansdelight_compat_gametest]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1]"
+    ordering="NONE"
+    side="BOTH"
