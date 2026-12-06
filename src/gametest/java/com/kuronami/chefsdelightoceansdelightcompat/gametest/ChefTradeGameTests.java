@@ -48,7 +48,8 @@ public final class ChefTradeGameTests {
         assertOffer(helper, trades.get(3), Items.EMERALD, 3, ODItems.BOWL_OF_GUARDIAN_SOUP.get(), 1, 15);
         assertOffer(helper, trades.get(4), Items.EMERALD, 4, ODItems.CABBAGE_WRAPPED_ELDER_GUARDIAN.get(), 1, 18);
         // Chef level 5 pays emeralds for prepared cuts instead of selling a dish.
-        assertOffer(helper, trades.get(5), ODItems.ELDER_GUARDIAN_SLICE.get(), 9, Items.EMERALD, 2, 10);
+        assertOffer(helper, trades.get(5), ODItems.ELDER_GUARDIAN_SLICE.get(), 3, Items.EMERALD, 2, 10);
+        assertOnePerLevel(helper, trades);
         helper.succeed();
     }
 
@@ -64,7 +65,52 @@ public final class ChefTradeGameTests {
         assertOffer(helper, trades.get(3), ODItems.FUGU_SLICE.get(), 6, Items.EMERALD, 1, 10);
         assertOffer(helper, trades.get(4), Items.EMERALD, 2, ODItems.HONEY_FRIED_KELP.get(), 2, 10);
         assertOffer(helper, trades.get(5), Items.EMERALD, 2, ODItems.FUGU_ROLL.get(), 1, 10);
+        assertOnePerLevel(helper, trades);
         helper.succeed();
+    }
+
+    @PrefixGameTestTemplate(false)
+    @GameTest(template = "empty3x3x3")
+    public static void otherProfessionsUntouched(GameTestHelper helper) {
+        Int2ObjectMap<List<ItemListing>> trades = emptyTradeTable();
+        NeoForge.EVENT_BUS.post(new VillagerTradesEvent(trades, net.minecraft.world.entity.npc.VillagerProfession.FARMER));
+        for (int level = 1; level <= 5; level++) {
+            int ours = countOceansOffers(trades.get(level));
+            helper.assertTrue(ours == 0, "farmer level " + level + " got " + ours + " Ocean's Delight offers");
+        }
+        helper.succeed();
+    }
+
+    /** The event reaches every listener (the host and Farmer's Delight add their own), so count only this mod's offers. */
+    private static void assertOnePerLevel(GameTestHelper helper, Int2ObjectMap<List<ItemListing>> trades) {
+        for (int level = 1; level <= 5; level++) {
+            int ours = countOceansOffers(trades.get(level));
+            helper.assertTrue(ours == 1, "level " + level + " has " + ours + " Ocean's Delight offers, expected 1");
+        }
+    }
+
+    private static int countOceansOffers(List<ItemListing> listings) {
+        RandomSource random = RandomSource.create(0L);
+        int count = 0;
+        for (ItemListing listing : listings) {
+            MerchantOffer offer;
+            try {
+                offer = listing.getOffer(null, random);
+            } catch (RuntimeException e) {
+                continue; // other mods' listings may need a real trader
+            }
+            if (offer == null) {
+                continue;
+            }
+            if (isOceans(offer.getBaseCostA()) || isOceans(offer.getResult())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static boolean isOceans(ItemStack stack) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("oceansdelight");
     }
 
     private static Int2ObjectMap<List<ItemListing>> emptyTradeTable() {

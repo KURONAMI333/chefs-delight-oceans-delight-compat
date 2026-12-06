@@ -58,7 +58,7 @@ public final class ChefOceanTrades {
         trades.get(2).add(sell(ODItems.SQUID_RINGS.get(), 1, 2, 12));
         trades.get(3).add(sell(ODItems.BOWL_OF_GUARDIAN_SOUP.get(), 1, 3, 15));
         trades.get(4).add(sell(ODItems.CABBAGE_WRAPPED_ELDER_GUARDIAN.get(), 1, 4, 18));
-        trades.get(5).add(buy(ODItems.ELDER_GUARDIAN_SLICE.get(), 9, 2, 10));
+        trades.get(5).add(buy(ODItems.ELDER_GUARDIAN_SLICE.get(), 3, 2, 10));
         return 5;
     }
 

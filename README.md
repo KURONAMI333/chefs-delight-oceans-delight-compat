@@ -16,7 +16,7 @@ or DM [@kuronami333 on X](https://x.com/kuronami333).
 - Cook buys the raw catch at levels 1 to 3 (guardian, tentacles, fugu slices) and sells
   honey fried kelp and fugu rolls at levels 4 and 5.
 - Prices, max uses, experience and price multiplier follow Chef's Delight's own bands.
-  Nothing is added when a villager rolls its two offers, so the host's trades stay in play.
+  Each level gets one extra candidate, so the host's own offers still come up.
 
 ## Build
 
