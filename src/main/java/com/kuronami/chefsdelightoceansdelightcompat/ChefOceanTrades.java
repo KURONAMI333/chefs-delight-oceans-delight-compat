@@ -2,10 +2,11 @@ package com.kuronami.chefsdelightoceansdelightcompat;
 
 import java.util.List;
 
-import com.scouter.oceansdelight.items.ODItems;
+import org.jetbrains.annotations.Nullable;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerTrades.ItemListing;
 import net.minecraft.world.item.Item;
@@ -13,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.BasicItemListing;
 import net.neoforged.neoforge.event.village.VillagerTradesEvent;
-import net.redstonegames.chefsdelight.villager.ModVillagers;
 
 /**
  * Ocean's Delight offers for Chef's Delight's Chef and Cook villagers.
@@ -32,6 +32,11 @@ import net.redstonegames.chefsdelight.villager.ModVillagers;
  */
 public final class ChefOceanTrades {
 
+    private static final String OCEANS_DELIGHT = "oceansdelight";
+    private static final ResourceLocation CHEF =
+            ResourceLocation.fromNamespaceAndPath("chefsdelight", "chef");
+    private static final ResourceLocation COOK =
+            ResourceLocation.fromNamespaceAndPath("chefsdelight", "cook");
     private static final int MAX_USES = 12;
     private static final float PRICE_MULTIPLIER = 0.05F;
 
@@ -40,10 +45,11 @@ public final class ChefOceanTrades {
     /** Registered on {@code NeoForge.EVENT_BUS} from the mod constructor. */
     public static void addTrades(VillagerTradesEvent event) {
         VillagerProfession profession = event.getType();
+        ResourceLocation professionId = BuiltInRegistries.VILLAGER_PROFESSION.getKey(profession);
         int added;
-        if (profession == ModVillagers.CHEF.value()) {
+        if (CHEF.equals(professionId)) {
             added = addChefTrades(event.getTrades());
-        } else if (profession == ModVillagers.COOK.value()) {
+        } else if (COOK.equals(professionId)) {
             added = addCookTrades(event.getTrades());
         } else {
             return;
@@ -54,32 +60,68 @@ public final class ChefOceanTrades {
 
     /** Chef sells the dishes; at master level it buys prepared elder guardian cuts. */
     private static int addChefTrades(Int2ObjectMap<List<ItemListing>> trades) {
-        trades.get(1).add(sell(ODItems.BRAISED_SEA_PICKLE.get(), 1, 1, 3));
-        trades.get(2).add(sell(ODItems.SQUID_RINGS.get(), 1, 2, 12));
-        trades.get(3).add(sell(ODItems.BOWL_OF_GUARDIAN_SOUP.get(), 1, 3, 15));
-        trades.get(4).add(sell(ODItems.CABBAGE_WRAPPED_ELDER_GUARDIAN.get(), 1, 4, 18));
-        trades.get(5).add(buy(ODItems.ELDER_GUARDIAN_SLICE.get(), 3, 2, 10));
-        return 5;
+        int added = 0;
+        added += add(trades, 1, sell("braised_sea_pickle", 1, 1, 3));
+        added += add(trades, 2, sell("squid_rings", 1, 2, 12));
+        added += add(trades, 3, sell("bowl_of_guardian_soup", 1, 3, 15));
+        added += add(trades, 4, sell("cabbage_wrapped_elder_guardian", 1, 4, 18));
+        added += add(trades, 5, buy("elder_guardian_slice", 3, 2, 10));
+        return added;
     }
 
     /** Cook buys the raw catch and sells the cheapest prepared food. */
     private static int addCookTrades(Int2ObjectMap<List<ItemListing>> trades) {
-        trades.get(1).add(buy(ODItems.GUARDIAN.get(), 3, 1, 3));
-        trades.get(2).add(buy(ODItems.TENTACLES.get(), 6, 1, 10));
-        trades.get(3).add(buy(ODItems.FUGU_SLICE.get(), 6, 1, 10));
-        trades.get(4).add(sell(ODItems.HONEY_FRIED_KELP.get(), 2, 2, 10));
-        trades.get(5).add(sell(ODItems.FUGU_ROLL.get(), 1, 2, 10));
-        return 5;
+        int added = 0;
+        added += add(trades, 1, buy("guardian", 3, 1, 3));
+        added += add(trades, 2, buy("tentacles", 6, 1, 10));
+        added += add(trades, 3, buy("fugu_slice", 6, 1, 10));
+        added += add(trades, 4, sell("honey_fried_kelp", 2, 2, 10));
+        added += add(trades, 5, sell("fugu_roll", 1, 2, 10));
+        return added;
     }
 
-    /** The villager sells {@code count} of {@code item} for {@code emeralds}. */
-    private static BasicItemListing sell(Item item, int count, int emeralds, int xp) {
+    private static int add(Int2ObjectMap<List<ItemListing>> trades, int level, @Nullable ItemListing listing) {
+        if (listing == null) {
+            return 0;
+        }
+        trades.get(level).add(listing);
+        return 1;
+    }
+
+    /** The villager sells {@code count} of an Ocean's Delight item for {@code emeralds}. */
+    @Nullable
+    private static BasicItemListing sell(String path, int count, int emeralds, int xp) {
+        Item item = oceansDelightItem(path);
+        if (item == null) {
+            return null;
+        }
         return new BasicItemListing(emeralds, new ItemStack(item, count), MAX_USES, xp, PRICE_MULTIPLIER);
     }
 
-    /** The villager pays {@code emeralds} for {@code count} of {@code item}. */
-    private static BasicItemListing buy(Item item, int count, int emeralds, int xp) {
+    /** The villager pays {@code emeralds} for {@code count} of an Ocean's Delight item. */
+    @Nullable
+    private static BasicItemListing buy(String path, int count, int emeralds, int xp) {
+        Item item = oceansDelightItem(path);
+        if (item == null) {
+            return null;
+        }
         return new BasicItemListing(new ItemStack(item, count), new ItemStack(Items.EMERALD, emeralds),
                 MAX_USES, xp, PRICE_MULTIPLIER);
+    }
+
+    /**
+     * Resolves an item by its registry id instead of a field on Ocean's Delight's
+     * classes, so a renamed class or field cannot take the whole mod down. A
+     * missing id drops that one trade and logs it.
+     */
+    @Nullable
+    private static Item oceansDelightItem(String path) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(OCEANS_DELIGHT, path);
+        Item item = BuiltInRegistries.ITEM.get(id);
+        if (item == null || item == Items.AIR) {
+            ChefsDelightOceansDelightCompat.LOGGER.warn("Ocean's Delight has no item {}; the trade using it is skipped", id);
+            return null;
+        }
+        return item;
     }
 }

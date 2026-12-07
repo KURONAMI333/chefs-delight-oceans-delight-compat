@@ -147,6 +147,9 @@ public final class ChefTradeGameTests {
             if (offer.getXp() != xp) {
                 helper.fail("xp is " + offer.getXp() + ", expected " + xp + " for " + describe(costItem, costCount));
             }
+            if (offer.getPriceMultiplier() != 0.05F) {
+                helper.fail("price multiplier is " + offer.getPriceMultiplier() + ", expected 0.05 for " + describe(costItem, costCount));
+            }
             return;
         }
         helper.fail("no offer " + describe(costItem, costCount) + " -> " + resultCount + "x "
